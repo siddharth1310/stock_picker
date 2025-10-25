@@ -1,0 +1,93 @@
+find_trending_companies:
+  description: >
+    Find the top trending companies in the news in {sector} by searching the latest news. Find new companies that you've not found before.
+  expected_output: >
+    A list of trending companies in {sector}
+  agent: trending_company_finder
+  output_file: output/trending_companies.json
+
+research_trending_companies:
+  description: >
+    Given a list of trending companies, provide detailed analysis of each company in a report by searching online
+  expected_output: >
+    A report containing detailed analysis of each company
+  agent: financial_researcher
+  context:
+    - find_trending_companies
+  output_file: output/research_report.json
+
+pick_best_company:
+  description: >
+    Analyze the provided research findings on trending companies. Select the best company for investment based on clear, data-driven criteria.
+    Provide a detailed rationale explaining why this company was selected, and clearly specify the reasons for excluding other companies.
+    The response should include the chosen company details and a list of excluded companies with reasons.
+  expected_output: >
+    JSON matching the FinalResult pydantic schema, containing one selected company with reason, 
+    and a list of excluded companies along with exclusion reasons.
+  agent: stock_picker
+  context:
+    - research_trending_companies
+  output_file: output/decision.json
+
+content_composition:
+  description: >
+    Generate well-structured, executive-level content for multi-channel communication.
+    The task should produce:
+      1. A polished email draft summarizing investment research findings.
+         - Start with a personalized greeting addressing {recipient_name}
+         - Include introduction, key findings, rationale, excluded companies, and actionable recommendations
+         - The email will be sent to {recipient_email}
+         - End the email body with the main content only—DO NOT add closing salutations, signatures, or sender contact details
+         - The signature will be appended automatically by the system
+      2. A concise and engaging mobile app notification summarizing the key highlights for rapid stakeholder updates.
+    Maintain clarity and professionalism in the email, and brevity and impact in the mobile notification.
+  expected_output: >
+    A combined content package including:
+    - Email subject line
+    - Full HTML email body with personalized greeting for {recipient_name} (WITHOUT signature or closing)
+    - Recipient email address
+    - Succinct mobile notification text
+    All formatted for their respective channels.
+  agent: multi_channel_content_creator
+  context:
+    - pick_best_company
+  output_file: output/content_composition.json
+
+send_email:
+  description: >
+    Send the finalized email draft created earlier using the mail_sender agent.
+    The agent should use the provided email subject, HTML body, and recipient email address 
+    to deliver the email via SendGrid.
+  expected_output: >
+    A confirmation response indicating successful email delivery,
+    or detailed error information if the sending failed.
+  agent: mail_sender
+  context:
+    - content_composition
+  output_file: output/send_email.json
+
+send_mobile_notification:
+  description: >
+    Send the finalized push notification content created earlier via the mobile_app_notification_sender agent.
+    The agent should use the provided notification text to deliver via the PushOver API.
+  expected_output: >
+    A confirmation response indicating successful push notification delivery,
+    or detailed error information if the sending failed.
+  agent: mobile_app_notification_sender
+  context:
+    - content_composition
+  output_file: output/send_mobile_notification.json
+
+aggregate_final_result:
+  description: >
+    Aggregate the individual send results from email and mobile notification operations.
+    This task consolidates the delivery statuses and error details into a unified final response
+    reflecting overall success or failure and channel-specific details.
+  expected_output: >
+    A comprehensive final delivery report following the FinalResponse schema,
+    summarizing both email and mobile notification outcomes.
+  agent: final_result_aggregator
+  context:
+    - send_email
+    - send_mobile_notification
+  output_file: output/final_aggregated_result.json
