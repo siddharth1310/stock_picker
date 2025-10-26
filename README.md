@@ -173,12 +173,12 @@ Before you begin, ensure you have the following:
 
 ---
 
-## 💻 Usage
+## ▶️ Running the Project
 
-Run the application:
+From the project root, run:
 
 ```bash
-python main.py
+crewai run
 ```
 
 You'll be prompted to enter:
